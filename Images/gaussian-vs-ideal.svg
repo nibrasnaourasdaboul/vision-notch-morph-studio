@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300">
+  <defs>
+    <linearGradient id="bgG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="100%" stop-color="#101b30"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="920" height="300" rx="18" fill="url(#bgG)"/>
+  <text x="460" y="38" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="20" font-weight="700" fill="#e2e8f0">
+    مقارنة متحركة: المرشح الغاوسي الناعم (Gaussian) مقابل المثالي الحاد (Ideal)
+  </text>
+
+  <!-- Left panel: Gaussian Notch -->
+  <g transform="translate(40, 62)">
+    <rect width="400" height="210" rx="14" fill="#020617" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="200" y="28" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#34d399">
+      Gaussian Notch (ناعم · بدون رنين)
+    </text>
+    <!-- axes -->
+    <line x1="40" y1="150" x2="360" y2="150" stroke="#475569" stroke-width="1.5"/>
+    <line x1="200" y1="45" x2="200" y2="165" stroke="#475569" stroke-dasharray="3 3" stroke-width="1"/>
+    <!-- smooth bell notch curve -->
+    <path d="M40,68 L110,68 C155,68 170,150 200,150 C230,150 245,68 290,68 L360,68" fill="none" stroke="#34d399" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- glowing dot sliding on smooth curve -->
+    <circle r="6" fill="#a7f3d0">
+      <animateMotion dur="3s" repeatCount="indefinite" path="M40,68 L110,68 C155,68 170,150 200,150 C230,150 245,68 290,68 L360,68"/>
+    </circle>
+    <text x="200" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="13" fill="#94a3b8">
+      انتقال تدريجي أملس → لا توجد تموّجات Ringing
+    </text>
+  </g>
+
+  <!-- Right panel: Ideal Notch -->
+  <g transform="translate(480, 62)">
+    <rect width="400" height="210" rx="14" fill="#020617" stroke="#fb7185" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="200" y="28" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#fb7185">
+      Ideal Notch (حاد · يسبّب الرنين)
+    </text>
+    <!-- axes -->
+    <line x1="40" y1="150" x2="360" y2="150" stroke="#475569" stroke-width="1.5"/>
+    <line x1="200" y1="45" x2="200" y2="165" stroke="#475569" stroke-dasharray="3 3" stroke-width="1"/>
+    <!-- sharp step notch -->
+    <path d="M40,68 L155,68 L155,150 L245,150 L245,68 L360,68" fill="none" stroke="#fb7185" stroke-width="3.5" stroke-linejoin="round"/>
+    <!-- animated ringing ripple wave -->
+    <path fill="none" stroke="#fda4af" stroke-width="1.8" opacity="0.65">
+      <animate attributeName="d" dur="2.2s" repeatCount="indefinite"
+        values="M40,115 Q58,100 76,115 T112,115 T148,115 T252,115 T288,115 T324,115 T360,115;
+                M40,115 Q58,130 76,115 T112,115 T148,115 T252,115 T288,115 T324,115 T360,115;
+                M40,115 Q58,100 76,115 T112,115 T148,115 T252,115 T288,115 T324,115 T360,115"/>
+    </path>
+    <text x="200" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="13" fill="#94a3b8">
+      قطع مفاجئ من 1 إلى 0 → تذبذبات sinc حول الحواف
+    </text>
+  </g>
+</svg>

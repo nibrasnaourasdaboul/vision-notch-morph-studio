@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مختبر المعالجة المورفولوجية و 2D FFT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-strong: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --secondary: #818cf8;
+      --accent: #22d3ee;
+      --success: #34d399;
+      --danger: #fb7185;
+      --radius: 18px;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* خلفية Three.js ثلاثية الأبعاد */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* هالات ضوئية ناعمة */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(600px circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 60%),
+        radial-gradient(500px circle at 85% 25%, rgba(129, 140, 248, 0.14), transparent 60%),
+        radial-gradient(700px circle at 50% 90%, rgba(34, 211, 238, 0.08), transparent 65%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 20px 70px;
+    }
+
+    /* أنيميشن دخول الصفحة */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(26px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+      50% { box-shadow: 0 0 28px 4px rgba(56, 189, 248, 0.22); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes scanLine {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(350%); }
+    }
+
+    header.hero {
+      text-align: center;
+      padding: 26px 16px 30px;
+      animation: fadeSlideUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 12px var(--success);
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 3.6vw, 3rem);
+      font-weight: 800;
+      line-height: 1.25;
+      background: linear-gradient(120deg, #f8fafc 10%, #38bdf8 55%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 1.02rem;
+      line-height: 1.75;
+    }
+
+    /* التبويبات */
+    .mode-switcher {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 18px auto 28px;
+      padding: 7px;
+      width: fit-content;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      animation: fadeSlideUp 0.85s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      padding: 11px 24px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: #07101f;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+    }
+
+    /* الشبكة الرئيسية: رفع الصورة + الإعدادات */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      margin-bottom: 30px;
+      animation: fadeSlideUp 0.9s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (max-width: 900px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .glass-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s ease, transform 0.3s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* منطقة رفع الصور */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed rgba(148, 163, 184, 0.32);
+      border-radius: 14px;
+      min-height: 245px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      background: rgba(2, 6, 23, 0.45);
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+      transform: scale(1.01);
+    }
+
+    .drop-zone img#preview-img {
+      max-height: 250px;
+      max-width: 100%;
+      border-radius: 10px;
+      object-fit: contain;
+      display: none;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .drop-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upload-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 1.6rem;
+    }
+
+    .drop-hint {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .file-info {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--primary);
+      min-height: 20px;
+    }
+
+    /* حقول التحكم */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .control-val {
+      color: var(--primary);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.75);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .controls-panel {
+      display: none;
+      animation: fadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .controls-panel.active {
+      display: block;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #06101f;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      animation: pulseGlow 2.8s infinite;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      animation: none;
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(251, 113, 133, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      color: #fecdd3;
+      font-size: 0.9rem;
+    }
+
+    /* أنيميشن المعالجة (Processing Overlay) */
+    #processing-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    #processing-overlay.active {
+      display: flex;
+      animation: fadeSlideUp 0.25s ease both;
+    }
+
+    .loader-box {
+      position: relative;
+      width: min(92vw, 400px);
+      padding: 34px 28px;
+      border-radius: 22px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      text-align: center;
+      overflow: hidden;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .loader-box::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 28%;
+      top: 0;
+      background: linear-gradient(to bottom, transparent, rgba(56, 189, 248, 0.14), transparent);
+      animation: scanLine 1.8s linear infinite;
+      pointer-events: none;
+    }
+
+    .orbital-spinner {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 20px;
+    }
+
+    .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+    }
+
+    .ring.r1 {
+      border-top-color: var(--primary);
+      border-right-color: rgba(56, 189, 248, 0.3);
+      animation: spin 1.1s linear infinite;
+    }
+
+    .ring.r2 {
+      inset: 12px;
+      border-bottom-color: var(--secondary);
+      border-left-color: rgba(129, 140, 248, 0.3);
+      animation: spinReverse 0.9s linear infinite;
+    }
+
+    .ring.r3 {
+      inset: 24px;
+      border-top-color: var(--success);
+      animation: spin 0.75s linear infinite;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(148, 163, 184, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 16px 0 10px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary), var(--success));
+      transition: width 0.25s ease;
+    }
+
+    #loader-step {
+      color: var(--primary);
+      font-size: 0.92rem;
+      min-height: 22px;
+      font-weight: 600;
+    }
+
+    /* قسم النتائج */
+    #results-section {
+      display: none;
+    }
+
+    #results-section.active {
+      display: block;
+    }
+
+    .results-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      animation: fadeSlideUp 0.55s ease both;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    .pill strong {
+      color: var(--accent);
+    }
+
+    /* أداة اختيار القمم التفاعلية في FFT */
+    #fft-picker-card {
+      display: none;
+      margin-bottom: 24px;
+      animation: fadeSlideUp 0.5s ease both;
+    }
+
+    #fft-picker-card.active {
+      display: block;
+    }
+
+    .picker-layout {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .picker-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .spectrum-click-wrap {
+      position: relative;
+      display: inline-block;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      cursor: crosshair;
+      max-width: 320px;
+    }
+
+    .spectrum-click-wrap img {
+      display: block;
+      width: 100%;
+      max-width: 320px;
+      height: auto;
+    }
+
+    .peak-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .peak-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .peak-chip button {
+      border: none;
+      background: transparent;
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    /* مقارنة قبل / بعد */
+    .compare-card {
+      margin-bottom: 26px;
+      animation: fadeSlideUp 0.6s ease both;
+    }
+
+    .compare-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #020617;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .compare-viewport img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+
+    .compare-after-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .compare-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 3px;
+      background: var(--primary);
+      box-shadow: 0 0 14px var(--primary);
+      cursor: ew-resize;
+      z-index: 4;
+    }
+
+    .compare-handle::after {
+      content: "⇆";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #06101f;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.55);
+    }
+
+    .compare-badge {
+      position: absolute;
+      top: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid var(--border);
+      z-index: 3;
+    }
+
+    .compare-badge.left { left: 12px; color: var(--success); }
+    .compare-badge.right { right: 12px; color: var(--muted); }
+
+    /* شبكة المراحل */
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .stage-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(34px) scale(0.95);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.65s ease,
+                  border-color 0.3s ease;
+    }
+
+    .stage-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .stage-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-5px) scale(1.01);
+    }
+
+    .stage-card.highlight {
+      border-color: rgba(52, 211, 153, 0.55);
+      box-shadow: 0 18px 45px rgba(52, 211, 153, 0.14);
+    }
+
+    .stage-img-wrap {
+      position: relative;
+      background: #020617;
+      padding: 10px;
+      cursor: zoom-in;
+    }
+
+    .stage-img-wrap img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #000;
+    }
+
+    .stage-step {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .stage-card.highlight .stage-step {
+      border-color: rgba(52, 211, 153, 0.6);
+      color: var(--success);
+    }
+
+    .stage-body {
+      padding: 14px 16px 18px;
+    }
+
+    .stage-body h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .stage-body p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* نافذة تكبير الصورة (Lightbox) */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(2, 6, 23, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    #lightbox.active {
+      display: flex;
+      animation: fadeSlideUp 0.25s ease both;
+    }
+
+    .lightbox-inner {
+      max-width: 92vw;
+      max-height: 92vh;
+      text-align: center;
+    }
+
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7);
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      color: var(--text);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="ambient-glow"></div>
+
+  <main class="container">
+    <header class="hero">
+      <h1>مختبر المعالجة المورفولوجية و 2D FFT</h1>
+      <p>
+        ارفع أي صورة وشاهد تنفيذ جميع مراحل المعالجة خطوةً بخطوة مع أنيميشن تفاعلي،
+        أداة مقارنة قبل/بعد، وتجربة ثلاثية الأبعاد تتكيّف مع وضع المعالجة المختار.
+      </p>
+    </header>
+
+    <nav class="mode-switcher" aria-label="اختر نوع المعالجة">
+      <button class="tab-btn active" data-mode="morphology">
+        <span>✦</span>المعالجة المورفولوجية (المسألة 1)
+      </button>
+      <button class="tab-btn" data-mode="fft">
+        <span>∿</span>الفلترة في المجال الترددي 2D FFT (المسألة 2)
+      </button>
+    </nav>
+
+    <section class="workspace-grid">
+      <!-- بطاقة رفع الصورة -->
+      <div class="glass-card">
+        <div class="card-title">
+          <span>رفع الصورة المدخلة</span>
+          <button type="button" class="btn-ghost" id="clear-img-btn" style="display:none;">تغيير الصورة</button>
+        </div>
+
+        <label class="drop-zone" id="drop-zone" for="image-input">
+          <input type="file" id="image-input" accept="image/*" hidden />
+          <img id="preview-img" alt="معاينة الصورة المرفوعة" />
+          <div class="drop-placeholder" id="drop-placeholder">
+            <div class="upload-icon">⬆</div>
+            <strong>اسحب وأفلت أي صورة هنا أو انقر للاختيار</strong>
+            <span class="drop-hint">يدعم جميع الصيغ الشائعة (PNG, JPG, JPEG, WEBP, BMP)</span>
+          </div>
+        </label>
+        <div class="file-info" id="file-info"></div>
+      </div>
+
+      <!-- بطاقة المعاملات -->
+      <div class="glass-card">
+        <div class="card-title"><span>إعدادات الخوارزمية</span></div>
+
+        <!-- إعدادات المسألة 1 -->
+        <div class="controls-panel active" id="panel-morphology">
+          <div class="control-group">
+            <div class="control-label">
+              <span>قيمة العتبة (Threshold)</span>
+              <span class="control-val" id="val-threshold">100</span>
+            </div>
+            <input type="range" id="morph-threshold" min="10" max="245" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>قطر العنصر البنائي (Structuring Element)</span>
+              <span class="control-val" id="val-kernel">31 px</span>
+            </div>
+            <input type="range" id="morph-kernel" min="5" max="91" step="2" value="31" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>هامش إزالة الهالة الضوئية (Halo Dilation)</span>
+              <span class="control-val" id="val-halo">25 px</span>
+            </div>
+            <input type="range" id="morph-halo" min="0" max="61" step="2" value="25" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>شكل العنصر البنائي</span></div>
+            <select id="morph-shape">
+              <option value="ellipse">دائري — MORPH_ELLIPSE (موصى به)</option>
+              <option value="rect">مربع — MORPH_RECT (للمقارنة)</option>
+            </select>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="morph-autocrop" checked />
+            <span>قصّ الإطار الأبيض الخارجي تلقائياً إن وجد</span>
+          </label>
+        </div>
+
+        <!-- إعدادات المسألة 2 -->
+        <div class="controls-panel" id="panel-fft">
+          <div class="control-group">
+            <div class="control-label">
+              <span>عرض مرشح الإيقاف (d0)</span>
+              <span class="control-val" id="val-d0">7</span>
+            </div>
+            <input type="range" id="fft-d0" min="2" max="30" step="1" value="7" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>عدد أزواج القمم التلقائية</span>
+              <span class="control-val" id="val-pairs">2</span>
+            </div>
+            <input type="range" id="fft-pairs" min="1" max="8" step="1" value="2" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>نصف قطر حماية المركز (DC Radius)</span>
+              <span class="control-val" id="val-dc">24 px</span>
+            </div>
+            <input type="range" id="fft-dc" min="10" max="80" step="2" value="24" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>نوع مرشح إيقاف النطاق</span></div>
+            <select id="fft-type">
+              <option value="gaussian">غاوسي ناعم — Gaussian Notch (بدون رنين)</option>
+              <option value="ideal">مثالي حاد — Ideal Notch (لمقارنة الرنين)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="run-btn" type="button">ابدأ المعالجة واعرض جميع المراحل</button>
+        <div class="error-banner" id="error-banner"></div>
+      </div>
+    </section>
+
+    <!-- قسم النتائج -->
+    <section id="results-section">
+      <div class="results-header">
+        <div>
+          <h2 style="font-size:1.45rem;font-weight:800;">نتائج المعالجة بجميع مراحلها</h2>
+          <div class="meta-pills" id="meta-pills" style="margin-top:8px;"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-ghost" id="replay-anim-btn">إعادة أنيميشن المراحل</button>
+          <a class="btn-ghost" id="download-btn" download="processed_result.png" style="text-decoration:none;">تحميل النتيجة النهائية</a>
+        </div>
+      </div>
+
+      <!-- أداة اختيار القمم يدوياً لوضع FFT -->
+      <div class="glass-card" id="fft-picker-card">
+        <div class="card-title">
+          <span>تحديد قمم الضجيج يدوياً على الطيف (اختياري)</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-ghost" id="reset-auto-peaks">رجوع للكشف التلقائي</button>
+            <button type="button" class="btn-ghost" id="apply-manual-peaks">تطبيق القمم المختارة</button>
+          </div>
+        </div>
+        <div class="picker-layout">
+          <div class="spectrum-click-wrap">
+            <img id="picker-spectrum-img" alt="طيف المطال القابل للنقر" />
+          </div>
+          <div>
+            <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;">
+              انقر مباشرةً فوق أي نقطة مضيئة شاذة في الطيف لإضافتها إلى قائمة مرشح الإيقاف
+              (تُضاف نظيرتها المتناظرة حول المركز تلقائياً)، ثم اضغط <strong>تطبيق القمم المختارة</strong>.
+            </p>
+            <div class="peak-list" id="peak-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- أداة المقارنة قبل / بعد -->
+      <div class="glass-card compare-card">
+        <div class="card-title">
+          <span>مقارنة تفاعلية: الأصلية مقابل النتيجة النهائية</span>
+          <span style="font-size:0.84rem;color:var(--muted);">اسحب المقبض يميناً ويساراً</span>
+        </div>
+        <div class="compare-viewport" id="compare-viewport">
+          <span class="compare-badge right">الأصلية</span>
+          <span class="compare-badge left">النتيجة</span>
+          <img id="compare-before" alt="قبل المعالجة" />
+          <div class="compare-after-wrap" id="compare-after-wrap">
+            <img id="compare-after" alt="بعد المعالجة" />
+          </div>
+          <div class="compare-handle" id="compare-handle"></div>
+        </div>
+      </div>
+
+      <!-- بطاقات المراحل -->
+      <div class="stages-grid" id="stages-grid"></div>
+    </section>
+  </main>
+
+  <!-- شاشة أنيميشن المعالجة -->
+  <div id="processing-overlay" role="status" aria-live="polite">
+    <div class="loader-box">
+      <div class="orbital-spinner">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+      </div>
+      <h3 style="font-size:1.25rem;font-weight:800;">جاري تنفيذ خوارزميات المعالجة...</h3>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div id="loader-step">تهيئة الصورة...</div>
+    </div>
+  </div>
+
+  <!-- نافذة التكبير -->
+  <div id="lightbox">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" alt="صورة مكبرة" />
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- مكتبة Three.js للمجسمات ثلاثية الأبعاد -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // =========================================================================
+    // 1. المشهد ثلاثي الأبعاد (Three.js): نجوم ومجسمات هندسية + شبكة موجية
+    // =========================================================================
+    let activeMode = "morphology";
+    (function init3DBackground() {
+      if (typeof THREE === "undefined") return;
+      const canvas = document.getElementById("bg-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.z = 24;
+
+      // مجموعة الوضع 1: نجوم + مجسمات سماوية/هندسية دوارة
+      const morphGroup = new THREE.Group();
+      const starCount = 1200;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPos[i * 3] = (Math.random() - 0.5) * 90;
+        starPos[i * 3 + 1] = (Math.random() - 0.5) * 60;
+        starPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xbae6fd,
+        size: 0.18,
+        transparent: true,
+        opacity: 0.78
+      });
+      const stars = new THREE.Points(starGeo, starMat);
+      morphGroup.add(stars);
+
+      const orbs = [];
+      const orbConfigs = [
+        { r: 2.3, pos: [-11, 5, -6], color: 0x38bdf8 },
+        { r: 1.5, pos: [12, 4, -8], color: 0x818cf8 },
+        { r: 1.1, pos: [9, -6, -5], color: 0x22d3ee },
+        { r: 1.9, pos: [-10, -5, -10], color: 0x60a5fa }
+      ];
+      orbConfigs.forEach((cfg) => {
+        const geo = new THREE.IcosahedronGeometry(cfg.r, 2);
+        const mat = new THREE.MeshBasicMaterial({
+          color: cfg.color,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.24
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(...cfg.pos);
+        morphGroup.add(mesh);
+        orbs.push(mesh);
+      });
+      scene.add(morphGroup);
+
+      // مجموعة الوضع 2: شبكة موجية ترددية ثلاثية الأبعاد (FFT Wave Grid)
+      const fftGroup = new THREE.Group();
+      const waveGeo = new THREE.PlaneGeometry(56, 36, 48, 32);
+      const waveMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.28
+      });
+      const waveMesh = new THREE.Mesh(waveGeo, waveMat);
+      waveMesh.rotation.x = -Math.PI / 2.6;
+      waveMesh.position.y = -4.5;
+      fftGroup.add(waveMesh);
+
+      const ringGeo = new THREE.TorusGeometry(6.5, 0.08, 12, 80);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.35 });
+      const torus1 = new THREE.Mesh(ringGeo, ringMat);
+      torus1.position.set(0, 1.5, -12);
+      const torus2 = new THREE.Mesh(new THREE.TorusGeometry(9, 0.06, 12, 80), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22 }));
+      torus2.position.set(0, 1.5, -12);
+      fftGroup.add(torus1, torus2);
+      fftGroup.visible = false;
+      scene.add(fftGroup);
+
+      // تفاعل لطيف مع حركة الماوس
+      let mouseX = 0, mouseY = 0;
+      window.addEventListener("mousemove", (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const basePos = waveGeo.attributes.position.array.slice();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        morphGroup.visible = activeMode === "morphology";
+        fftGroup.visible = activeMode === "fft";
+
+        camera.position.x += (mouseX * 2.2 - camera.position.x) * 0.04;
+        camera.position.y += (-mouseY * 1.4 - camera.position.y) * 0.04;
+        camera.lookAt(0, 0, 0);
+
+        if (morphGroup.visible) {
+          stars.rotation.y = t * 0.025;
+          stars.rotation.x = Math.sin(t * 0.08) * 0.06;
+          orbs.forEach((orb, idx) => {
+            orb.rotation.y = t * (0.25 + idx * 0.07);
+            orb.rotation.x = t * 0.16;
+            orb.position.y += Math.sin(t * 0.8 + idx) * 0.004;
+          });
+        } else {
+          const pos = waveGeo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = basePos[i * 3];
+            const y = basePos[i * 3 + 1];
+            const z = Math.sin(x * 0.28 + t * 1.8) * 1.35 + Math.cos(y * 0.34 + t * 1.4) * 1.1;
+            pos.setZ(i, z);
+          }
+          pos.needsUpdate = true;
+          torus1.rotation.x = t * 0.22;
+          torus1.rotation.y = t * 0.35;
+          torus2.rotation.x = -t * 0.18;
+          torus2.rotation.z = t * 0.25;
+        }
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+
+    // =========================================================================
+    // 2. منطق الواجهة ورفع الصور وإرسالها إلى خادم Flask
+    // =========================================================================
+    let selectedFile = null;
+    let fftMeta = null;
+    let selectedPeaks = [];
+
+    const imageInput = document.getElementById("image-input");
+    const dropZone = document.getElementById("drop-zone");
+    const previewImg = document.getElementById("preview-img");
+    const dropPlaceholder = document.getElementById("drop-placeholder");
+    const fileInfo = document.getElementById("file-info");
+    const clearImgBtn = document.getElementById("clear-img-btn");
+    const runBtn = document.getElementById("run-btn");
+    const errorBanner = document.getElementById("error-banner");
+
+    // تحديث القيم المعروضة بجانب المنزلقات
+    const bindRange = (inputId, labelId, suffix = "") => {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      inp.addEventListener("input", () => (lbl.textContent = inp.value + suffix));
+    };
+    bindRange("morph-threshold", "val-threshold");
+    bindRange("morph-kernel", "val-kernel", " px");
+    bindRange("morph-halo", "val-halo", " px");
+    bindRange("fft-d0", "val-d0");
+    bindRange("fft-pairs", "val-pairs");
+    bindRange("fft-dc", "val-dc", " px");
+
+    // التبديل بين التبويبين
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+
+        document.getElementById("panel-morphology").classList.toggle("active", activeMode === "morphology");
+        document.getElementById("panel-fft").classList.toggle("active", activeMode === "fft");
+        document.getElementById("fft-picker-card").classList.toggle("active", activeMode === "fft" && fftMeta !== null);
+        hideError();
+      });
+    });
+
+    // رفع الصور والسحب والإفلات
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showError("الرجاء اختيار ملف صورة صالح.");
+        return;
+      }
+      selectedFile = file;
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      previewImg.style.display = "block";
+      dropPlaceholder.style.display = "none";
+      clearImgBtn.style.display = "inline-block";
+      fileInfo.textContent = `الملف المختار: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      hideError();
+    }
+
+    imageInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    clearImgBtn.addEventListener("click", () => {
+      selectedFile = null;
+      imageInput.value = "";
+      previewImg.src = "";
+      previewImg.style.display = "none";
+      dropPlaceholder.style.display = "flex";
+      clearImgBtn.style.display = "none";
+      fileInfo.textContent = "";
+    });
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.style.display = "block";
+    }
+    function hideError() {
+      errorBanner.style.display = "none";
+    }
+
+    // أنيميشن التحميل المرحلي
+    const overlay = document.getElementById("processing-overlay");
+    const progressFill = document.getElementById("progress-fill");
+    const loaderStep = document.getElementById("loader-step");
+
+    async function runWithLoader(steps, taskFn) {
+      overlay.classList.add("active");
+      runBtn.disabled = true;
+      let idx = 0;
+      loaderStep.textContent = steps[0];
+      progressFill.style.width = "18%";
+
+      const timer = setInterval(() => {
+        idx = Math.min(idx + 1, steps.length - 1);
+        loaderStep.textContent = steps[idx];
+        progressFill.style.width = `${Math.min(88, 22 + idx * 18)}%`;
+      }, 260);
+
+      try {
+        const result = await taskFn();
+        progressFill.style.width = "100%";
+        loaderStep.textContent = "اكتملت المعالجة بنجاح!";
+        await new Promise((r) => setTimeout(r, 260));
+        return result;
+      } finally {
+        clearInterval(timer);
+        overlay.classList.remove("active");
+        progressFill.style.width = "0%";
+        runBtn.disabled = false;
+      }
+    }
+
+    async function processImage(fftMode = "auto") {
+      hideError();
+      if (!selectedFile) {
+        showError("يرجى رفع صورة أولاً قبل بدء المعالجة.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", selectedFile);
+
+      let endpoint = "";
+      let loaderSteps = [];
+
+      if (activeMode === "morphology") {
+        endpoint = "/api/process/morphology";
+        formData.append("threshold", document.getElementById("morph-threshold").value);
+        formData.append("kernel_size", document.getElementById("morph-kernel").value);
+        formData.append("halo_size", document.getElementById("morph-halo").value);
+        formData.append("kernel_shape", document.getElementById("morph-shape").value);
+        formData.append("auto_crop", document.getElementById("morph-autocrop").checked);
+        loaderSteps = [
+          "تحويل الصورة إلى التدرج الرمادي...",
+          "تطبيق العتبة واستخراج القناع الثنائي...",
+          "تنفيذ الفتح المورفولوجي (Erosion + Dilation)...",
+          "إزالة الأجرام الكبيرة واستعادة الشدة الضوئية...",
+        ];
+      } else {
+        endpoint = "/api/process/fft";
+        formData.append("d0", document.getElementById("fft-d0").value);
+        formData.append("num_pairs", document.getElementById("fft-pairs").value);
+        formData.append("dc_radius", document.getElementById("fft-dc").value);
+        formData.append("filter_type", document.getElementById("fft-type").value);
+        formData.append("mode", fftMode);
+        if (fftMode === "manual") {
+          formData.append("notches", JSON.stringify(selectedPeaks));
+        }
+        loaderSteps = [
+          "حساب تحويل فورييه ثنائي الأبعاد (2D FFT)...",
+          "تحليل طيف المطال ورصد قمم الضجيج الدوري...",
+          "بناء قناع مرشح إيقاف النطاق وتطبيقه...",
+          "العودة إلى المجال المكاني (Inverse FFT)...",
+        ];
+      }
+
+      try {
+        const data = await runWithLoader(loaderSteps, async () => {
+          const resp = await fetch(endpoint, { method: "POST", body: formData });
+          const json = await resp.json();
+          if (!resp.ok || !json.ok) {
+            throw new Error(json.error || "حدث خطأ غير متوقع أثناء المعالجة.");
+          }
+          return json;
+        });
+
+        renderResults(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    runBtn.addEventListener("click", () => processImage("auto"));
+
+    // عرض النتائج مع أنيميشن تتابعي للبطاقات
+    function renderResults(data) {
+      const resultsSec = document.getElementById("results-section");
+      resultsSec.classList.add("active");
+
+      // المعلومات الوصفية
+      const metaPills = document.getElementById("meta-pills");
+      metaPills.innerHTML = "";
+      const addPill = (label, value) => {
+        const span = document.createElement("span");
+        span.className = "pill";
+        span.innerHTML = `${label}: <strong>${value}</strong>`;
+        metaPills.appendChild(span);
+      };
+      addPill("الأبعاد", `${data.meta.width}×${data.meta.height}`);
+
+      if (activeMode === "morphology") {
+        fftMeta = null;
+        document.getElementById("fft-picker-card").classList.remove("active");
+        addPill("عدد الأجرام المكتشفة", data.meta.detected_count);
+        addPill("العنصر البنائي", `${data.meta.kernel_size}px`);
+      } else {
+        fftMeta = data.meta;
+        selectedPeaks = data.meta.peaks.map((p) => [p[0], p[1]]);
+        addPill("أزواج القمم المحذوفة", selectedPeaks.length);
+        addPill("d0", data.meta.d0);
+        addPill("الوضع", data.meta.mode === "manual" ? "يدوي" : "تلقائي");
+
+        document.getElementById("fft-picker-card").classList.add("active");
+        document.getElementById("picker-spectrum-img").src = data.spectrum_marked;
+        renderPeakChips();
+      }
+
+      // رابط التحميل
+      document.getElementById("download-btn").href = data.final;
+
+      // المقارنة قبل / بعد
+      document.getElementById("compare-before").src = data.original;
+      document.getElementById("compare-after").src = data.final;
+      setComparePos(50);
+
+      // بناء بطاقات المراحل
+      const grid = document.getElementById("stages-grid");
+      grid.innerHTML = "";
+      data.stages.forEach((stage, i) => {
+        const card = document.createElement("article");
+        card.className = "stage-card" + (stage.highlight ? " highlight" : "");
+        card.innerHTML = `
+          <div class="stage-img-wrap">
+            <span class="stage-step">مرحلة ${stage.step}</span>
+            <img src="${stage.image}" alt="${stage.title}" />
+          </div>
+          <div class="stage-body">
+            <h3>${stage.title}</h3>
+            <p>${stage.desc}</p>
+          </div>
+        `;
+        card.querySelector(".stage-img-wrap").addEventListener("click", () => {
+          openLightbox(stage.image, `مرحلة ${stage.step}: ${stage.title}`);
+        });
+        grid.appendChild(card);
+
+        // ظهور تتابعي سلس
+        setTimeout(() => card.classList.add("visible"), 110 * i + 60);
+      });
+
+      resultsSec.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    document.getElementById("replay-anim-btn").addEventListener("click", () => {
+      const cards = document.querySelectorAll(".stage-card");
+      cards.forEach((c) => c.classList.remove("visible"));
+      cards.forEach((c, i) => setTimeout(() => c.classList.add("visible"), 115 * i + 40));
+    });
+
+    // النقر على طيف المطال لإضافة قمم يدوياً
+    function renderPeakChips() {
+      const list = document.getElementById("peak-list");
+      list.innerHTML = "";
+      selectedPeaks.forEach((p, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "peak-chip";
+        chip.innerHTML = `<span>(dy=${p[0]}, dx=${p[1]})</span><button type="button" title="حذف">×</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          selectedPeaks.splice(idx, 1);
+          renderPeakChips();
+        });
+        list.appendChild(chip);
+      });
+    }
+
+    document.getElementById("picker-spectrum-img").addEventListener("click", (e) => {
+      if (!fftMeta) return;
+      const rect = e.target.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * fftMeta.width);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * fftMeta.height);
+      const cy = Math.floor(fftMeta.height / 2);
+      const cx = Math.floor(fftMeta.width / 2);
+      selectedPeaks.push([y - cy, x - cx]);
+      renderPeakChips();
+    });
+
+    document.getElementById("apply-manual-peaks").addEventListener("click", () => {
+      if (selectedPeaks.length === 0) {
+        showError("انقر على الطيف لإضافة قمة واحدة على الأقل قبل التطبيق.");
+        return;
+      }
+      processImage("manual");
+    });
+
+    document.getElementById("reset-auto-peaks").addEventListener("click", () => {
+      processImage("auto");
+    });
+
+    // شريط المقارنة قبل / بعد
+    const compareViewport = document.getElementById("compare-viewport");
+    const compareAfterWrap = document.getElementById("compare-after-wrap");
+    const compareHandle = document.getElementById("compare-handle");
+    let draggingCompare = false;
+
+    function setComparePos(percent) {
+      const clamped = Math.max(0, Math.min(100, percent));
+      compareHandle.style.left = clamped + "%";
+      compareAfterWrap.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+    }
+
+    function updateCompareFromEvent(e) {
+      const rect = compareViewport.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      setComparePos(((clientX - rect.left) / rect.width) * 100);
+    }
+
+    compareHandle.addEventListener("mousedown", () => (draggingCompare = true));
+    compareViewport.addEventListener("mousedown", (e) => { draggingCompare = true; updateCompareFromEvent(e); });
+    window.addEventListener("mouseup", () => (draggingCompare = false));
+    window.addEventListener("mousemove", (e) => { if (draggingCompare) updateCompareFromEvent(e); });
+
+    compareHandle.addEventListener("touchstart", () => (draggingCompare = true), { passive: true });
+    compareViewport.addEventListener("touchmove", (e) => { if (draggingCompare) updateCompareFromEvent(e); }, { passive: true });
+    window.addEventListener("touchend", () => (draggingCompare = false));
+
+    // نافذة تكبير الصورة
+    const lightbox = document.getElementById("lightbox");
+    function openLightbox(src, caption) {
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox-caption").textContent = caption;
+      lightbox.classList.add("active");
+    }
+    lightbox.addEventListener("click", () => lightbox.classList.remove("active"));
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") lightbox.classList.remove("active"); });
+  </script>
+</body>
+</html>

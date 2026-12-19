@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 280" width="1120" height="280">
+  <defs>
+    <linearGradient id="bgF" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="100%" stop-color="#131c38"/>
+    </linearGradient>
+    <pattern id="diagNoise" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <line x1="0" y1="0" x2="0" y2="12" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2.5"/>
+    </pattern>
+    <radialGradient id="notchDot" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#020617"/>
+      <stop offset="60%" stop-color="#020617" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#e2e8f0" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrowF" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#818cf8"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="280" rx="18" fill="url(#bgF)"/>
+  <text x="560" y="38" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#e2e8f0">
+    مخطط متحرك لخط أنابيب الفلترة في المجال الترددي (2D FFT + Gaussian Notch)
+  </text>
+
+  <!-- Step 1: Noisy image -->
+  <g transform="translate(36, 70)">
+    <rect width="176" height="142" rx="12" fill="#1e293b" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="88" cy="71" r="42" fill="#475569"/>
+    <circle cx="72" cy="58" r="6" fill="#0f172a"/>
+    <circle cx="104" cy="58" r="6" fill="#0f172a"/>
+    <circle cx="88" cy="76" r="11" fill="#fb7185" opacity="0.8"/>
+    <rect width="176" height="142" rx="12" fill="url(#diagNoise)"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#a5b4fc">1. صورة بضجيج دوري</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">نمط شبكي قطري</text>
+  </g>
+
+  <line x1="218" y1="141" x2="252" y2="141" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrowF)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 2: Magnitude Spectrum -->
+  <g transform="translate(260, 70)">
+    <rect width="176" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.5"/>
+    <line x1="88" y1="10" x2="88" y2="132" stroke="#475569" stroke-width="1"/>
+    <line x1="10" y1="71" x2="166" y2="71" stroke="#475569" stroke-width="1"/>
+    <circle cx="88" cy="71" r="9" fill="#f8fafc" opacity="0.9"/>
+    <!-- pulsing symmetric noise peaks -->
+    <circle cx="128" cy="44" r="6" fill="#38bdf8">
+      <animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="48" cy="98" r="6" fill="#38bdf8">
+      <animate attributeName="r" values="4;8;4" dur="1.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="62" cy="50" r="5" fill="#fb7185">
+      <animate attributeName="r" values="3.5;7;3.5" dur="1.4s" begin="0.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="114" cy="92" r="5" fill="#fb7185">
+      <animate attributeName="r" values="3.5;7;3.5" dur="1.4s" begin="0.4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#7dd3fc">2. طيف المطال (FFT)</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">رصد القمم المتناظرة</text>
+  </g>
+
+  <line x1="442" y1="141" x2="476" y2="141" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrowF)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0.4s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 3: Gaussian Notch Mask -->
+  <g transform="translate(484, 70)">
+    <rect width="176" height="142" rx="12" fill="#e2e8f0" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.5"/>
+    <circle cx="128" cy="44" r="16" fill="url(#notchDot)"/>
+    <circle cx="48" cy="98" r="16" fill="url(#notchDot)"/>
+    <circle cx="62" cy="50" r="14" fill="url(#notchDot)"/>
+    <circle cx="114" cy="92" r="14" fill="url(#notchDot)"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#7dd3fc">3. قناع Gaussian Notch</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">تخميد ناعم (d0 = 7)</text>
+  </g>
+
+  <line x1="666" y1="141" x2="700" y2="141" stroke="#818cf8" stroke-width="2.5" marker-end="url(#arrowF)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0.8s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 4: Filtered Spectrum -->
+  <g transform="translate(708, 70)">
+    <rect width="176" height="142" rx="12" fill="#020617" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1.5"/>
+    <line x1="88" y1="10" x2="88" y2="132" stroke="#475569" stroke-width="1"/>
+    <line x1="10" y1="71" x2="166" y2="71" stroke="#475569" stroke-width="1"/>
+    <circle cx="88" cy="71" r="9" fill="#f8fafc" opacity="0.9"/>
+    <circle cx="128" cy="44" r="7" fill="none" stroke="#34d399" stroke-dasharray="2 2" stroke-width="1.5"/>
+    <circle cx="48" cy="98" r="7" fill="none" stroke="#34d399" stroke-dasharray="2 2" stroke-width="1.5"/>
+    <circle cx="62" cy="50" r="6" fill="none" stroke="#34d399" stroke-dasharray="2 2" stroke-width="1.5"/>
+    <circle cx="114" cy="92" r="6" fill="none" stroke="#34d399" stroke-dasharray="2 2" stroke-width="1.5"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#a5b4fc">4. الطيف المفلتر</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">اختفاء القمم الشاذة</text>
+  </g>
+
+  <line x1="890" y1="141" x2="924" y2="141" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowF)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="1.2s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 5: Clean Restored Image -->
+  <g transform="translate(932, 70)">
+    <rect width="152" height="142" rx="12" fill="#1e293b" stroke="#34d399" stroke-width="2"/>
+    <circle cx="76" cy="71" r="42" fill="#64748b"/>
+    <circle cx="60" cy="58" r="6" fill="#0f172a"/>
+    <circle cx="92" cy="58" r="6" fill="#0f172a"/>
+    <circle cx="76" cy="76" r="11" fill="#fb7185"/>
+    <text x="76" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#34d399">5. الصورة الصافية</text>
+    <text x="76" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">Inverse FFT</text>
+  </g>
+</svg>

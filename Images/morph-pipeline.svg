@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 280" width="1120" height="280">
+  <defs>
+    <linearGradient id="bgM" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070d19"/>
+      <stop offset="100%" stop-color="#111f36"/>
+    </linearGradient>
+    <marker id="arrowM" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="280" rx="18" fill="url(#bgM)"/>
+  <text x="560" y="38" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#e2e8f0">
+    مخطط متحرك لمراحل المعالجة المورفولوجية (إزالة الأجرام الستة الكبيرة)
+  </text>
+
+  <!-- Step 1: Original -->
+  <g transform="translate(36, 70)">
+    <rect width="176" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="52" cy="48" r="18" fill="#ffffff" opacity="0.9"/>
+    <circle cx="118" cy="44" r="13" fill="#ffffff" opacity="0.88"/>
+    <circle cx="62" cy="100" r="14" fill="#ffffff" opacity="0.88"/>
+    <circle cx="128" cy="104" r="16" fill="#ffffff" opacity="0.9"/>
+    <!-- small stars -->
+    <circle cx="24" cy="24" r="2.2" fill="#e2e8f0"/>
+    <circle cx="90" cy="22" r="2" fill="#e2e8f0"/>
+    <circle cx="156" cy="28" r="2.4" fill="#e2e8f0"/>
+    <circle cx="26" cy="122" r="2.1" fill="#e2e8f0"/>
+    <circle cx="94" cy="125" r="2" fill="#e2e8f0"/>
+    <circle cx="156" cy="70" r="2" fill="#e2e8f0"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#7dd3fc">1. الأصلية / ثنائية</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">Threshold = 100</text>
+  </g>
+
+  <!-- Arrow 1->2 -->
+  <line x1="218" y1="141" x2="252" y2="141" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowM)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 2: Erosion wipes small stars -->
+  <g transform="translate(260, 70)">
+    <rect width="176" height="142" rx="12" fill="#020617" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="52" cy="48" r="12" fill="#ffffff"><animate attributeName="r" values="18;11;18" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle cx="118" cy="44" r="8" fill="#ffffff"><animate attributeName="r" values="13;7;13" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle cx="62" cy="100" r="9" fill="#ffffff"><animate attributeName="r" values="14;8;14" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle cx="128" cy="104" r="10" fill="#ffffff"><animate attributeName="r" values="16;9;16" dur="3.2s" repeatCount="indefinite"/></circle>
+    <!-- fading stars -->
+    <circle cx="24" cy="24" r="2.2" fill="#38bdf8"><animate attributeName="opacity" values="1;0;1" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle cx="90" cy="22" r="2" fill="#38bdf8"><animate attributeName="opacity" values="1;0;1" dur="3.2s" repeatCount="indefinite"/></circle>
+    <circle cx="156" cy="28" r="2.4" fill="#38bdf8"><animate attributeName="opacity" values="1;0;1" dur="3.2s" repeatCount="indefinite"/></circle>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#7dd3fc">2. التآكل (Erosion)</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">مسح النجوم الصغيرة</text>
+  </g>
+
+  <!-- Arrow 2->3 -->
+  <line x1="442" y1="141" x2="476" y2="141" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowM)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0.4s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 3: Dilation restores 6 large bodies -->
+  <g transform="translate(484, 70)">
+    <rect width="176" height="142" rx="12" fill="#020617" stroke="#818cf8" stroke-opacity="0.7" stroke-width="1.5"/>
+    <circle cx="52" cy="48" r="18" fill="none" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="1.5">
+      <animate attributeName="r" values="12;20;12" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="52" cy="48" r="17" fill="#ffffff"/>
+    <circle cx="118" cy="44" r="13" fill="#ffffff"/>
+    <circle cx="62" cy="100" r="14" fill="#ffffff"/>
+    <circle cx="128" cy="104" r="16" fill="#ffffff"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#a5b4fc">3. التمدد (Dilation)</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">قناع الأجرام (31×31)</text>
+  </g>
+
+  <!-- Arrow 3->4 -->
+  <line x1="666" y1="141" x2="700" y2="141" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowM)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="0.8s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 4: Invert Mask -->
+  <g transform="translate(708, 70)">
+    <rect width="176" height="142" rx="12" fill="#e2e8f0" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="52" cy="48" r="20" fill="#020617"/>
+    <circle cx="118" cy="44" r="15" fill="#020617"/>
+    <circle cx="62" cy="100" r="16" fill="#020617"/>
+    <circle cx="128" cy="104" r="18" fill="#020617"/>
+    <text x="88" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#7dd3fc">4. عكس القناع</text>
+    <text x="88" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">تغطية الهالة الضوئية</text>
+  </g>
+
+  <!-- Arrow 4->5 -->
+  <line x1="890" y1="141" x2="924" y2="141" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrowM)">
+    <animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin="1.2s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Step 5: Final result -->
+  <g transform="translate(932, 70)">
+    <rect width="152" height="142" rx="12" fill="#020617" stroke="#34d399" stroke-width="2"/>
+    <circle cx="24" cy="24" r="2.4" fill="#ffffff"><animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite"/></circle>
+    <circle cx="78" cy="22" r="2.2" fill="#ffffff"><animate attributeName="opacity" values="1;0.4;1" dur="2.1s" repeatCount="indefinite"/></circle>
+    <circle cx="126" cy="28" r="2.5" fill="#ffffff"><animate attributeName="opacity" values="0.6;1;0.6" dur="1.7s" repeatCount="indefinite"/></circle>
+    <circle cx="26" cy="118" r="2.2" fill="#ffffff"/>
+    <circle cx="80" cy="122" r="2.3" fill="#ffffff"/>
+    <circle cx="128" cy="72" r="2.1" fill="#ffffff"/>
+    <circle cx="52" cy="76" r="2.2" fill="#ffffff"/>
+    <text x="76" y="170" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#34d399">5. النتيجة النهائية</text>
+    <text x="76" y="190" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="12" fill="#94a3b8">النجوم الصغيرة فقط</text>
+  </g>
+</svg>

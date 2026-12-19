@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060c18"/>
+      <stop offset="50%" stop-color="#0f2540"/>
+      <stop offset="100%" stop-color="#0b1528"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <radialGradient id="orbGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="320" rx="22" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="1197" height="317" rx="21" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="2"/>
+
+  <!-- Animated twinkling stars -->
+  <g fill="#bae6fd">
+    <circle cx="95" cy="60" r="2"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.6s" repeatCount="indefinite"/></circle>
+    <circle cx="190" cy="120" r="1.6"><animate attributeName="opacity" values="0.9;0.2;0.9" dur="3.1s" repeatCount="indefinite"/></circle>
+    <circle cx="310" cy="52" r="2.2"><animate attributeName="opacity" values="0.3;1;0.3" dur="2.2s" repeatCount="indefinite"/></circle>
+    <circle cx="880" cy="48" r="1.8"><animate attributeName="opacity" values="0.2;0.95;0.2" dur="2.9s" repeatCount="indefinite"/></circle>
+    <circle cx="1010" cy="95" r="2.4"><animate attributeName="opacity" values="1;0.25;1" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="1115" cy="68" r="1.7"><animate attributeName="opacity" values="0.3;1;0.3" dur="3.5s" repeatCount="indefinite"/></circle>
+    <circle cx="145" cy="245" r="1.8"><animate attributeName="opacity" values="0.25;1;0.25" dur="2.7s" repeatCount="indefinite"/></circle>
+    <circle cx="1065" cy="255" r="2.1"><animate attributeName="opacity" values="0.9;0.2;0.9" dur="2.3s" repeatCount="indefinite"/></circle>
+  </g>
+
+  <!-- Orbiting celestial body left -->
+  <g transform="translate(150, 160)">
+    <circle r="70" fill="url(#orbGlow)" opacity="0.45">
+      <animate attributeName="r" values="62;76;62" dur="4s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="48" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 6">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="24" fill="#0ea5e9" fill-opacity="0.2" stroke="#7dd3fc" stroke-width="2" filter="url(#glow)"/>
+    <circle cx="48" cy="0" r="5" fill="#34d399">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5.5s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Animated FFT wave right -->
+  <g transform="translate(950, 160)" fill="none" stroke-linecap="round">
+    <path stroke="#38bdf8" stroke-width="2.5" opacity="0.85" filter="url(#glow)">
+      <animate attributeName="d" dur="3.6s" repeatCount="indefinite"
+        values="M-85,0 Q-60,-40 -35,0 T15,0 T65,0 T115,0;
+                M-85,0 Q-60,40 -35,0 T15,0 T65,0 T115,0;
+                M-85,0 Q-60,-40 -35,0 T15,0 T65,0 T115,0"/>
+    </path>
+    <path stroke="#818cf8" stroke-width="2" opacity="0.65">
+      <animate attributeName="d" dur="2.8s" repeatCount="indefinite"
+        values="M-85,0 Q-60,30 -35,0 T15,0 T65,0 T115,0;
+                M-85,0 Q-60,-30 -35,0 T15,0 T65,0 T115,0;
+                M-85,0 Q-60,30 -35,0 T15,0 T65,0 T115,0"/>
+    </path>
+  </g>
+
+  <!-- Horizontal scan line -->
+  <rect x="0" y="0" width="1200" height="3" fill="#38bdf8" opacity="0.22">
+    <animate attributeName="y" values="0;317;0" dur="6s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Title & Subtitle -->
+  <text x="600" y="138" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="38" font-weight="800" fill="url(#titleGrad)">
+    مختبر المعالجة المورفولوجية و 2D FFT
+  </text>
+  <text x="600" y="186" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="20" font-weight="600" fill="#cbd5e1">
+    تطبيق ويب تفاعلي · Python (Flask + OpenCV + NumPy) · HTML/CSS/JS · Three.js 3D
+  </text>
+  <text x="600" y="232" text-anchor="middle" font-family="Cairo, DejaVu Sans, sans-serif" font-size="16" fill="#7dd3fc">
+    مقرر معالجة الصور الرقمية — د. باسم السهوه  |  2026-12-19
+  </text>
+</svg>
